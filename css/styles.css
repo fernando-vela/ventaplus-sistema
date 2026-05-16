@@ -1,0 +1,85 @@
+body {
+    font-family: 'Times New Roman', Times, serif;
+    font-style: italic;
+    /* RUTA CORREGIDA: Subir un nivel (../) y entrar a la carpeta fondos */
+    background-image: url('../fondos/inicio_sesion.jpeg');
+    background-size: cover;
+    background-position: center;
+    /* ... el resto del código es correcto ... */
+}
+.container {
+    width: 100%;
+    max-width: 400px;
+    padding: 20px;
+}
+
+.form-container, .dashboard-header, .dashboard-content {
+    background-color: rgba(219, 207, 177, 0.749);
+    padding: 2em;
+    border-radius: 64px;
+    box-shadow: 0 0px 100px rgb(0, 0, 0);
+}
+
+h1, h2 {
+    color: #0f5204;
+    text-align: center;
+}
+
+.input-group {
+    margin-bottom: 1.5em;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    color: #053b19;
+}
+
+input[type="text"], input[type="password"] {
+    width: 100%;
+    padding: 10px;
+    border: 3px groove #22b361;
+    border-radius: 12px;
+    box-sizing: border-box; /* Importante para el padding */
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    border: 3px solid #000000;
+    background-color: #28a862;
+    color: white;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+button:hover {
+    color: #000000;
+    background-color: #00f719;
+}
+
+#logoutButton {
+    background-color: #dc3545;
+    margin-top: 1em;
+}
+
+#logoutButton:hover {
+    background-color: #c82333;
+}
+
+.error-message {
+    color: #ff0019;
+    text-align: center;
+    margin-top: 1em;
+    min-height: 1em; /* Evita que el formulario salte cuando aparece el mensaje */
+}
+
+.dashboard-header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+#usernameDisplay {
+    color: #032b0a;
+}
