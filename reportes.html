@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>VentaPlus - Reporte de Transacciones</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { margin: 0; background-color: #f4f6f9; display: flex; }
+        
+        /* Barra lateral */
+        .sidebar { width: 250px; height: 100vh; background-color: #2c3e50; color: white; padding: 20px; }
+        .sidebar h2 { text-align: center; color: #1abc9c; margin-bottom: 30px; }
+        .sidebar a { display: block; color: #bdc3c7; padding: 12px; text-decoration: none; border-radius: 5px; margin-bottom: 10px; }
+        .sidebar a.active, .sidebar a:hover { background-color: #34495e; color: white; }
+
+        /* Contenido Principal */
+        .main-content { flex: 1; padding: 30px; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; }
+        .header h1 { margin: 0; color: #2c3e50; }
+        
+        /* Tabla de Reportes */
+        .table-container { background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); padding: 20px; margin-top: 25px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 12px 15px; border-bottom: 1px solid #e2e8f0; }
+        th { background-color: #f8fafc; color: #64748b; font-weight: 600; }
+        tr:hover { background-color: #f8fafc; }
+        .monto { font-weight: bold; color: #2e7d32; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Sale Plus 🚀</h2>
+        <a href="dashboard.html">📦 Inventario / Productos</a>
+        <a href="venta.html">🛒 Nueva Venta</a>
+        <a href="#">👥 Clientes</a>
+        <a href="reportes.html" class="active">📊 Reportes</a>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Historial de Ventas</h1>
+            <div><strong>Origen:</strong> Stored Procedure (MySQL)</div>
+        </div>
+
+        <div class="table-container">
+            <h3>Transacciones Registradas</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Folio Venta</th>
+                        <th>Fecha y Hora</th>
+                        <th>Cliente</th>
+                        <th>Atendido Por</th>
+                        <th>Monto Total</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-reportes">
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: #94a3b8;">Cargando historial...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Función que manda a llamar el Stored Procedure a través de Node.js
+        async function cargarReporte() {
+            try {
+                const respuesta = await fetch('http://localhost:3000/api/reportes');
+                const datosReporte = await respuesta.json();
+                
+                const tablaBody = document.getElementById('tabla-reportes');
+                tablaBody.innerHTML = ''; // Limpiar mensaje de carga
+
+                if(datosReporte.length === 0) {
+                    tablaBody.innerHTML = `<tr><td colspan="5" style="text-align:center;">No se han realizado ventas aún.</td></tr>`;
+                    return;
+                }
+
+                // Recorrer los resultados estructurados por el procedimiento de MySQL
+                datosReporte.forEach(row => {
+                    // Formatear la fecha para que se vea legible
+                    const fechaFormateada = new Date(row['Fecha/Hora']).toLocaleString();
+
+                    const fila = `
+                        <tr>
+                            <td>#000${row['Folio Venta']}</td>
+                            <td>${fechaFormateada}</td>
+                            <td>${row['Cliente']}</td>
+                            <td>${row['Atendido Por']}</td>
+                            <td class="monto">$${parseFloat(row['Monto Total']).toFixed(2)}</td>
+                        </tr>
+                    `;
+                    tablaBody.innerHTML += fila;
+                });
+
+            } catch (error) {
+                console.error('Error al conectar con la API de reportes:', error);
+                document.getElementById('tabla-reportes').innerHTML = `
+                    <tr><td colspan="5" style="text-align: center; color: red;">Error al consultar el procedimiento almacenado.</td></tr>
+                `;
+            }
+        }
+
+        // Ejecutar inmediatamente al abrir la página
+        document.addEventListener('DOMContentLoaded', cargarReporte);
+    </script>
+</body>
+</html>

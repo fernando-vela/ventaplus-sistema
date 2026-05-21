@@ -3,33 +3,161 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Paginas principales - Daff</title>
-    <link rel="stylesheet" href="css/styles.css">
+    <title>VentaPlus - Panel de Control</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background-color: #f4f6f9; display: flex; }
+        
+        /* Barra lateral */
+        .sidebar { width: 250px; height: 100vh; background-color: #2c3e50; color: white; padding: 20px; position: fixed; }
+        .sidebar h2 { text-align: center; color: #1abc9c; margin-bottom: 30px; }
+        .sidebar a { display: block; color: #bdc3c7; padding: 12px; text-decoration: none; border-radius: 5px; margin-bottom: 10px; }
+        .sidebar a.active, .sidebar a:hover { background-color: #34495e; color: white; }
+
+        /* Contenido Principal */
+        .main-content { flex: 1; padding: 30px; margin-left: 250px; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px; }
+        .header h1 { margin: 0; color: #2c3e50; }
+        
+        /* Tabla de Productos */
+        .table-container { background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); padding: 20px; margin-top: 25px; }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th, td { padding: 12px 15px; border-bottom: 1px solid #e2e8f0; vertical-align: middle; }
+        th { background-color: #f8fafc; color: #64748b; font-weight: 600; }
+        tr:hover { background-color: #f8fafc; }
+        
+        /* Alertas de Stock */
+        .badge { padding: 5px 10px; border-radius: 20px; font-size: 0.85em; font-weight: bold; }
+        .badge-success { background-color: #d1fae5; color: #065f46; }
+        .badge-danger { background-color: #fee2e2; color: #991b1b; }
+
+        /* Inputs y botones de la tabla */
+        .input-surtir { width: 60px; padding: 6px; border: 1px solid #cbd5e1; border-radius: 4px; text-align: center; }
+        .btn-surtir { background-color: #3498db; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-left: 5px; }
+        .btn-surtir:hover { background-color: #2980b9; }
+    </style>
 </head>
 <body>
-    <script>
-        // Guarda de seguridad: si no hay sesión, redirige al login.
-        const session = sessionStorage.getItem('userSession');
-        if (!session) {
-            window.location.href = 'index (3).html';
-        }
-    </script>
 
-    <div class="container">
-        <div class="dashboard-header">
-            <h1>Bienvenida/o a tu pagina principal, <span id="usernameDisplay"></span>!</h1>
-            <button id="logoutButton">Cerrar sesión</button>
+    <div class="sidebar">
+        <h2>Sale Plus 🚀</h2>
+        <a href="dashboard.html" class="active">📦 Inventario / Productos</a>
+        <a href="venta.html">🛒 Nueva Venta</a>
+        <a href="#">👥 Clientes</a>
+        <a href="reportes.html">📊 Reportes</a>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Panel de Inventario</h1>
+            <div><strong>Rol:</strong> Administrador</div>
         </div>
-        <div class="dashboard-content">
-            <p>Este es tu panel privado, aquí puedes ver tu información exclusiva:</p>
-            <ul>
-                <li>Calificaciones</li>
-                <li>Horario</li>
-                <li>Configuración</li>
-            </ul>
+
+        <div class="table-container">
+            <h3>Productos Disponibles</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Precio</th>
+                        <th>Stock Actual</th>
+                        <th>Estado</th>
+                        <th>Acción (Surtir)</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-productos">
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: #94a3b8;">Cargando inventario...</td>
+                    </tr>
+                </tbody>
+            </table>
         </div>
     </div>
 
-    <script src="js/auth.js"></script>
+    <script>
+        // 1. Cargar los productos desde el servidor
+        async function cargarProductos() {
+            try {
+                const respuesta = await fetch('http://localhost:3000/api/productos');
+                const productos = await respuesta.json();
+                
+                const tablaBody = document.getElementById('tabla-productos');
+                tablaBody.innerHTML = ''; 
+
+                if(productos.length === 0) {
+                    tablaBody.innerHTML = `<tr><td colspan="7" style="text-align:center;">No hay productos.</td></tr>`;
+                    return;
+                }
+
+                productos.forEach(prod => {
+                    const stockBadge = prod.stock > 5 
+                        ? `<span class="badge badge-success">Disponible</span>` 
+                        : `<span class="badge badge-danger">Stock Bajo</span>`;
+
+                    // Añadimos una celda extra al final con un mini formulario por cada fila
+                    const fila = `
+                        <tr>
+                            <td>${prod.id}</td>
+                            <td><strong>${prod.nombre}</strong></td>
+                            <td>${prod.descripcion || 'Sin descripción'}</td>
+                            <td>$${parseFloat(prod.precio).toFixed(2)}</td>
+                            <td>${prod.stock} pzas</td>
+                            <td>${stockBadge}</td>
+                            <td>
+                                <input type="number" id="cant-${prod.id}" class="input-surtir" value="5" min="1">
+                                <button class="btn-surtir" onclick="surtirStock(${prod.id})">＋ Surtir</button>
+                            </td>
+                        </tr>
+                    `;
+                    tablaBody.innerHTML += fila;
+                });
+
+            } catch (error) {
+                console.error('Error al conectar con la API:', error);
+                document.getElementById('tabla-productos').innerHTML = `
+                    <tr><td colspan="7" style="text-align: center; color: red;">Error al conectar con el servidor.</td></tr>
+                `;
+            }
+        }
+
+        // 2. Función que se ejecuta al darle clic al botón "＋ Surtir"
+        async function surtirStock(idProducto) {
+            const inputCantidad = document.getElementById(`cant-${idProducto}`);
+            const cantidadASurtir = parseInt(inputCantidad.value);
+
+            if (!cantidadASurtir || cantidadASurtir <= 0) {
+                alert("Por favor introduce una cantidad válida mayor a 0.");
+                return;
+            }
+
+            try {
+                const respuesta = await fetch('http://localhost:3000/api/productos/surtir', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        producto_id: idProducto,
+                        cantidad: cantidadASurtir
+                    })
+                });
+
+                const resultado = await respuesta.json();
+
+                if (respuesta.ok) {
+                    alert("✅ " + resultado.mensaje);
+                    cargarProductos(); // Recargar la tabla para ver el stock sumado inmediatamente
+                } else {
+                    alert("❌ Error: " + resultado.error);
+                }
+            } catch (error) {
+                console.error('Error al enviar la solicitud de surtido:', error);
+                alert("❌ Error de conexión con el servidor.");
+            }
+        }
+
+        // Ejecutar al cargar la página
+        document.addEventListener('DOMContentLoaded', cargarProductos);
+    </script>
 </body>
 </html>
